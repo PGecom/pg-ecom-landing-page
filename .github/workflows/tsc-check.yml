@@ -1,0 +1,50 @@
+# Full-program TypeScript check (clean gate).
+#
+# Runs the repo-wide `npx tsc --noEmit` on GitHub-hosted runners for every
+# pull request to `master` and every push to `master`. The gate is
+# CLEAN: tsc must report zero diagnostics, and any diagnostic fails the
+# job. There is no baseline. If this repo accumulates standing errors
+# that cannot be fixed immediately, convert this file to the parity-gate
+# pattern used by pg-topup (baseline of (file, code) pairs under
+# tools/tsc-parity/) instead of weakening the check.
+#
+# Toolchain, read from this repo: package-lock.json is the only lockfile.
+
+name: TSC check
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tsc-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tsc-check:
+    name: Full-program tsc check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run full-program tsc
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        # Any diagnostic (or a non-zero tsc exit for any other reason)
+        # fails the job: the run must be completely clean.
+        run: npx tsc --noEmit --pretty false
