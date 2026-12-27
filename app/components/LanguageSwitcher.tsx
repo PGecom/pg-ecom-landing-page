@@ -6,6 +6,7 @@ import { useTranslation, locales, type Locale } from "../i18n";
 export default function LanguageSwitcher() {
   const { locale, setLocale } = useTranslation();
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,8 +20,23 @@ export default function LanguageSwitcher() {
   }, []);
 
   return (
-    <div ref={ref} className="relative">
+    <div
+      ref={ref}
+      className="relative"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          event.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}
+    >
       <button
+        ref={trigger}
+        type="button"
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors px-2 py-1.5 rounded-lg hover:bg-gray-50"
         aria-label="Select language"
@@ -43,8 +59,10 @@ export default function LanguageSwitcher() {
           {(Object.keys(locales) as Locale[]).map((key) => (
             <button
               key={key}
+              type="button"
               onClick={() => {
                 setLocale(key);
+                trigger.current?.focus();
                 setOpen(false);
               }}
               className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors ${
